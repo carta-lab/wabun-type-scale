@@ -1,0 +1,176 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>和文タイプスケール</title>
+<meta name="description" content="日本語サイトの文字サイズ・行間・字間・行長を画面幅ごとに確かめながら決めて、clamp() を使った CSS と Tailwind CSS v4 の設定を書き出すツール。">
+<meta property="og:title" content="和文タイプスケール">
+<meta property="og:description" content="日本語の本文と見出しのサイズを、画面幅に合わせて連続的に変える CSS を作る。">
+<meta property="og:type" content="website">
+<meta property="og:image" content="/og.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#f5f3ee" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#171614" media="(prefers-color-scheme: dark)">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;700&family=Noto+Serif+JP:wght@400;700&family=BIZ+UDPGothic:wght@400;700&family=Zen+Kaku+Gothic+New:wght@400;700&display=swap">
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<header class="masthead">
+  <h1 class="brand">和文タイプスケール</h1>
+  <p class="tagline">日本語の本文と見出しのサイズを、画面幅に合わせて連続的に変える CSS を作ります。</p>
+</header>
+
+<main class="layout">
+  <form class="controls" id="controls" autocomplete="off" novalidate>
+    <fieldset>
+      <legend>画面幅</legend>
+      <div class="pair">
+        <label>最小<span class="field"><input type="number" name="minVw" min="240" max="1200" step="1" inputmode="numeric"><span class="unit">px</span></span></label>
+        <label>最大<span class="field"><input type="number" name="maxVw" min="480" max="2560" step="1" inputmode="numeric"><span class="unit">px</span></span></label>
+      </div>
+      <p class="hint">この範囲の外では、文字サイズは最小・最大の値で止まります。</p>
+    </fieldset>
+
+    <fieldset>
+      <legend>本文の文字サイズ</legend>
+      <div class="pair">
+        <label>最小幅で<span class="field"><input type="number" name="minBase" min="10" max="28" step="0.5" inputmode="decimal"><span class="unit">px</span></span></label>
+        <label>最大幅で<span class="field"><input type="number" name="maxBase" min="10" max="32" step="0.5" inputmode="decimal"><span class="unit">px</span></span></label>
+      </div>
+    </fieldset>
+
+    <fieldset>
+      <legend>段ごとの拡大率</legend>
+      <div class="pair">
+        <label>最小幅で<select name="minRatio"></select></label>
+        <label>最大幅で<select name="maxRatio"></select></label>
+      </div>
+      <p class="hint">スマートフォンでは小さめの比率にすると、見出しが大きくなりすぎません。</p>
+    </fieldset>
+
+    <fieldset>
+      <legend>段数</legend>
+      <div class="pair">
+        <label>本文より上<span class="field"><input type="number" name="stepsUp" min="1" max="7" step="1" inputmode="numeric"><span class="unit">段</span></span></label>
+        <label>本文より下<span class="field"><input type="number" name="stepsDown" min="0" max="2" step="1" inputmode="numeric"><span class="unit">段</span></span></label>
+      </div>
+    </fieldset>
+
+    <fieldset>
+      <legend>行間と字間</legend>
+      <div class="pair">
+        <label>本文の行間<span class="field"><input type="number" name="bodyLh" min="1.2" max="2.4" step="0.05" inputmode="decimal"></span></label>
+        <label>最大見出しの行間<span class="field"><input type="number" name="headLh" min="1" max="2" step="0.05" inputmode="decimal"></span></label>
+      </div>
+      <div class="pair">
+        <label>本文の字間<span class="field"><input type="number" name="bodyLs" min="-0.05" max="0.2" step="0.01" inputmode="decimal"><span class="unit">em</span></span></label>
+        <label>見出しの字間<span class="field"><input type="number" name="headLs" min="-0.05" max="0.2" step="0.01" inputmode="decimal"><span class="unit">em</span></span></label>
+      </div>
+      <p class="hint">間の段の行間は、本文から最大見出しまで均等に変わります。</p>
+    </fieldset>
+
+    <fieldset>
+      <legend>行長</legend>
+      <label class="single">1行の上限<span class="field"><input type="number" name="measure" min="15" max="60" step="1" inputmode="numeric"><span class="unit">字</span></span></label>
+      <p class="readout" id="cplReadout"></p>
+    </fieldset>
+
+    <fieldset>
+      <legend>見出しの組み方</legend>
+      <label class="check"><input type="checkbox" name="palt"> 約物を詰める <code>palt</code></label>
+      <label class="check"><input type="checkbox" name="autoPhrase"> 文節の途中で改行しない <code>auto-phrase</code></label>
+    </fieldset>
+
+    <details class="more">
+      <summary>詳細設定</summary>
+      <label class="single">ルートの文字サイズ<span class="field"><input type="number" name="rootPx" min="10" max="24" step="1" inputmode="numeric"><span class="unit">px</span></span></label>
+      <p class="hint">rem の換算に使います。html に font-size を指定していなければ 16px のままにしてください。</p>
+      <button type="button" class="text-button" id="reset">初期値に戻す</button>
+    </details>
+  </form>
+
+  <div class="work">
+    <section class="preview" aria-labelledby="previewHeading">
+      <div class="toolbar">
+        <h2 id="previewHeading" class="section-title">プレビュー</h2>
+        <div class="vw-presets" role="group" aria-label="表示幅">
+          <button type="button" data-vw="375">375</button>
+          <button type="button" data-vw="768">768</button>
+          <button type="button" data-vw="1024">1024</button>
+          <button type="button" data-vw="1440">1440</button>
+        </div>
+        <label class="vw-range">
+          <span class="visually-hidden">表示幅</span>
+          <input type="range" id="vwRange" min="320" max="1920" step="1" value="375">
+        </label>
+        <output class="vw-out" id="vwOut" for="vwRange"></output>
+        <label class="font-pick">
+          <span class="visually-hidden">書体</span>
+          <select id="fontPick">
+            <option value="'Noto Sans JP', sans-serif">Noto Sans JP</option>
+            <option value="'Zen Kaku Gothic New', sans-serif">Zen Kaku Gothic New</option>
+            <option value="'BIZ UDPGothic', sans-serif">BIZ UDPゴシック</option>
+            <option value="'Noto Serif JP', serif">Noto Serif JP</option>
+            <option value="'Hiragino Sans', 'Hiragino Kaku Gothic ProN', 'Yu Gothic', YuGothic, Meiryo, sans-serif">端末の標準ゴシック</option>
+          </select>
+        </label>
+      </div>
+      <div class="stage" id="stage">
+        <div class="page" id="page">
+          <article class="sample" id="sample"></article>
+        </div>
+      </div>
+      <p class="stage-note" id="stageNote"></p>
+    </section>
+
+    <section class="scale" aria-labelledby="scaleHeading">
+      <h2 id="scaleHeading" class="section-title">スケール</h2>
+      <div class="table-wrap">
+        <table id="scaleTable">
+          <thead>
+            <tr>
+              <th scope="col">名前</th>
+              <th scope="col" class="tagcol">要素</th>
+              <th scope="col" class="n">最小</th>
+              <th scope="col" class="n">最大</th>
+              <th scope="col" class="n" id="nowHead">表示中</th>
+              <th scope="col" class="n">行間</th>
+              <th scope="col" class="specimen-col">見本</th>
+            </tr>
+          </thead>
+          <tbody></tbody>
+        </table>
+      </div>
+      <ul class="warnings" id="warnings"></ul>
+    </section>
+
+    <section class="output" aria-labelledby="outputHeading">
+      <div class="output-head">
+        <h2 id="outputHeading" class="section-title">書き出し</h2>
+        <div class="tabs" role="tablist" aria-label="形式">
+          <button type="button" role="tab" id="tab-css" aria-selected="true" aria-controls="code">CSS</button>
+          <button type="button" role="tab" id="tab-tw" aria-selected="false" aria-controls="code">Tailwind v4</button>
+        </div>
+        <div class="actions">
+          <button type="button" class="button" id="copyCode">コードをコピー</button>
+          <button type="button" class="button ghost" id="copyUrl">設定のURLをコピー</button>
+        </div>
+      </div>
+      <pre class="code" id="code" role="tabpanel" tabindex="0"><code></code></pre>
+      <p class="status" id="status" role="status" aria-live="polite"></p>
+    </section>
+  </div>
+</main>
+
+<footer class="colophon">
+  <p>計算はすべてブラウザの中で行い、入力した値や文章はどこにも送信しません。設定は URL に残るので、ブックマークやチームでの共有に使えます。</p>
+</footer>
+
+<script src="/scale.js"></script>
+<script src="/app.js"></script>
+</body>
+</html>
