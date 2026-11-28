@@ -359,7 +359,16 @@ td.specimen {
 }
 .colophon p { margin: 0; max-width: 46em; }
 
+.jump { display: none; }
+
 @media (max-width: 860px) {
+  .jump {
+    display: block;
+    margin: 12px 0 0;
+    font-size: 12px;
+    color: var(--accent);
+    text-underline-offset: 3px;
+  }
   .layout { grid-template-columns: 1fr; }
   .controls {
     position: static;

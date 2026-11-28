@@ -4,7 +4,8 @@
   "private": true,
   "description": "日本語サイトの文字サイズ・行間・行長を決めて、clamp() の CSS を書き出すツール",
   "scripts": {
-    "test": "node --test test/scale.test.js"
+    "test": "node --test test/scale.test.js",
+    "test:e2e": "node test/e2e.js"
   },
   "license": "MIT"
 }

@@ -26,6 +26,7 @@
 
 <main class="layout">
   <form class="controls" id="controls" autocomplete="off" novalidate>
+    <a class="jump" href="#previewHeading">プレビューへ移動</a>
     <fieldset>
       <legend>画面幅</legend>
       <div class="pair">
@@ -83,6 +84,7 @@
       <legend>見出しの組み方</legend>
       <label class="check"><input type="checkbox" name="palt"> 約物を詰める <code>palt</code></label>
       <label class="check"><input type="checkbox" name="autoPhrase"> 文節の途中で改行しない <code>auto-phrase</code></label>
+      <p class="hint">auto-phrase は Chrome と Edge の119以降で効きます。Safari と Firefox では無視され、通常の改行になります。</p>
     </fieldset>
 
     <details class="more">

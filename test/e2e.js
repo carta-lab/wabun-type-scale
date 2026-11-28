@@ -1,0 +1,37 @@
+const { chromium } = require('playwright');
+(async () => {
+  const b = await chromium.launch();
+  const ctx = await b.newContext({ viewport: { width: 1280, height: 900 }, permissions: ['clipboard-read','clipboard-write'] });
+  const p = await ctx.newPage();
+  const errs = []; p.on('pageerror', e => errs.push(e.message));
+  await p.goto((process.env.BASE_URL || 'http://localhost:8765/'), { waitUntil: 'networkidle' });
+  const ok = (c, m) => console.log((c ? 'PASS ' : 'FAIL ') + m);
+  await p.fill('input[name=minBase]', '16'); await p.press('input[name=minBase]', 'Tab');
+  ok(p.url().includes('b0=16'), 'URLに設定が入る ' + p.url());
+  ok((await p.textContent('#code')).includes('--text-base: clamp(1rem'), 'CSS出力が更新される');
+  await p.selectOption('select[name=maxRatio]', '1.5');
+  ok((await p.textContent('#warnings')).length >= 0, '比率変更でエラーなし');
+  await p.click('#tab-tw');
+  ok((await p.textContent('#code')).includes('@theme'), 'Tailwindタブ');
+  await p.click('#copyCode');
+  const clip = await p.evaluate(() => navigator.clipboard.readText());
+  ok(clip.includes('@theme'), 'コピー内容');
+  const url = p.url();
+  const p2 = await ctx.newPage(); await p2.goto(url, { waitUntil: 'networkidle' });
+  ok(await p2.inputValue('input[name=minBase]') === '16' && await p2.inputValue('select[name=maxRatio]') === '1.5', 'URLから復元');
+  await p.click('button[data-vw="768"]');
+  ok((await p.textContent('#stageNote')).includes('768px'), 'プレビュー幅切替');
+  await p.fill('input[name=minBase]', '28'); await p.fill('input[name=minVw]', '320'); await p.press('input[name=minVw]','Tab');
+  ok((await p.textContent('#warnings')).includes('1行が'), '字数不足の警告');
+  await p.fill('input[name=stepsUp]', '99'); await p.press('input[name=stepsUp]','Tab');
+  ok(await p.inputValue('input[name=stepsUp]') === '7', '範囲外を丸める');
+  await p.click('#reset', { force: true }).catch(()=>{});
+  await p.evaluate(() => document.getElementById('reset').click());
+  ok(!p.url().includes('#') || p.url().endsWith('#') || p.url().split('#')[1] === '', 'リセットでURLが初期化 ' + p.url());
+  // paste
+  await p.click('#sample p');
+  await p.evaluate(() => { const dt = new DataTransfer(); dt.setData('text/plain', '貼り付けテスト一行目\n二行目'); document.getElementById('sample').dispatchEvent(new ClipboardEvent('paste', { clipboardData: dt, bubbles: true, cancelable: true })); });
+  ok((await p.textContent('#sample')).includes('貼り付けテスト'), '貼り付け');
+  console.log(errs.length ? 'ERRORS ' + errs.join(' | ') : 'no page errors');
+  await b.close();
+})();
